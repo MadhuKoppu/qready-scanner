@@ -1,0 +1,11 @@
+# Paths Q-Ready skips when scanning this repository (gitignore-style globs).
+# The scanner's own rules, docs and tests mention weak algorithms on purpose.
+scanner/
+web/
+tests/
+samples/
+README.md
+qready-out/
+qready-demo/
+_site/
+action.yml

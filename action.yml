@@ -1,0 +1,50 @@
+name: 'Q-Ready post-quantum crypto scan'
+description: 'Finds quantum-vulnerable and broken cryptography (RSA, ECC, DH, MD5, SHA-1, DES, legacy TLS) and builds a CBOM. Zero dependencies.'
+author: 'Q-Ready'
+branding:
+  icon: 'shield'
+  color: 'red'
+inputs:
+  path:
+    description: 'Directory to scan'
+    default: '.'
+  fail-on:
+    description: 'Fail when a finding is at or above this risk: critical, high, medium, low or none'
+    default: 'critical'
+  output-dir:
+    description: 'Where report.json, cbom.json, qready.sarif and qready-report.md are written'
+    default: 'qready-out'
+  ignore-file:
+    description: 'gitignore-style file of paths to skip, or "none"'
+    default: '.qreadyignore'
+  max-annotations:
+    description: 'Maximum inline annotations on the pull request'
+    default: '25'
+outputs:
+  score:
+    description: 'Readiness score, 0-100'
+    value: ${{ steps.scan.outputs.score }}
+  grade:
+    description: 'Readiness grade, A-F'
+    value: ${{ steps.scan.outputs.grade }}
+  critical:
+    description: 'Number of critical findings'
+    value: ${{ steps.scan.outputs.critical }}
+  total:
+    description: 'Number of findings that need action'
+    value: ${{ steps.scan.outputs.total }}
+runs:
+  using: 'composite'
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        QR_PATH: ${{ inputs.path }}
+        QR_FAIL: ${{ inputs.fail-on }}
+        QR_OUT: ${{ inputs.output-dir }}
+        QR_IGNORE: ${{ inputs.ignore-file }}
+        QR_MAX: ${{ inputs.max-annotations }}
+      run: |
+        node "$GITHUB_ACTION_PATH/scanner/cli.js" \
+          --path "$QR_PATH" --fail-on "$QR_FAIL" --out "$QR_OUT" \
+          --ignore-file "$QR_IGNORE" --max-annotations "$QR_MAX"

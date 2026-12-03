@@ -1,0 +1,3 @@
+# Sample (intentionally vulnerable) SSH config used to demo Q-Ready.
+HostKeyAlgorithms ssh-rsa,ssh-dss,ssh-ed25519
+KexAlgorithms diffie-hellman-group14-sha1,curve25519-sha256

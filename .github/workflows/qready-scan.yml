@@ -1,0 +1,68 @@
+name: Q-Ready crypto scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: node --version && node --test tests/*.test.js
+
+  scan:
+    name: Scan this repository (blocks new critical crypto)
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Q-Ready
+        id: qready
+        uses: ./
+        with:
+          path: .
+          fail-on: critical
+      - name: Score
+        if: always()
+        run: echo "Readiness ${{ steps.qready.outputs.score }}/100 (grade ${{ steps.qready.outputs.grade }})"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: qready-report
+          path: qready-out/
+      - name: Upload to GitHub code scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: qready-out/qready.sarif
+          category: qready
+
+  demo:
+    name: Demo scan of the intentionally vulnerable sample app
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Q-Ready on samples/vulnerable-app
+        uses: ./
+        with:
+          path: samples/vulnerable-app
+          ignore-file: none
+          fail-on: none
+          output-dir: qready-demo
+          max-annotations: '10'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: qready-demo-report
+          path: qready-demo/
