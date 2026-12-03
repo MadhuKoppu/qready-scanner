@@ -22,6 +22,9 @@ test('flags quantum-vulnerable public-key crypto', () => {
   assert.ok(ids('Signature.getInstance("SHA256withECDSA")').includes('QR004'));
   assert.ok(ids("crypto.createECDH('prime256v1')").includes('QR002'));
   assert.ok(ids('KexAlgorithms curve25519-sha256').includes('QR002'));
+  assert.ok(ids('ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256;').includes('QR002'), 'ECDHE cipher suite');
+  assert.ok(ids('use ECDH for key agreement').includes('QR002'), 'ECDH mid-line');
+  assert.ok(ids('ECDH_compute_key(buf)').includes('QR002'));
   assert.ok(ids('HostKeyAlgorithms ssh-ed25519').includes('QR005'));
 });
 
@@ -81,6 +84,14 @@ test('score, roadmap and exports', () => {
   assert.strictEqual(sarif.version, '2.1.0');
   assert.ok(sarif.runs[0].results.length >= 2);
   assert.match(Q.toMarkdown(bad), /Migration roadmap/);
+});
+
+test('CBOM quantum security levels are not overstated', () => {
+  const r = Q.buildReport([{ path: 'a.go', text: 'mlkem512.GenerateKey()\naes128 := x\nrsa.GenerateKey(r, 4096)' }]);
+  const lv = (id) => Q.toCBOM(r).components.find((c) => c['bom-ref'].includes(id)).cryptoProperties.algorithmProperties.nistQuantumSecurityLevel;
+  assert.strictEqual(lv('QR100'), undefined, 'PQC level depends on the parameter set');
+  assert.strictEqual(lv('QR014'), 1, 'AES-128 defines NIST category 1');
+  assert.strictEqual(lv('QR003'), 0);
 });
 
 test("Mosca's inequality", () => {
