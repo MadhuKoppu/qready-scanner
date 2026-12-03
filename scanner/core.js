@@ -21,6 +21,8 @@
     sym: 'AES-256-GCM or ChaCha20-Poly1305',
     tls: 'TLS 1.3 only, with the hybrid X25519MLKEM768 group',
   };
+  // NIST IR 8547 (final, Oct 2026) applies to all quantum-vulnerable public-key algorithms regardless of key size.
+  const IR8547 = ' NIST IR 8547 deprecates it after 2030 and disallows it after 2035.';
 
   // Word boundary that treats "_", "-", "." and "/" as separators (unlike \b).
   const B = (s) => new RegExp('(?<![a-z0-9])(?:' + s + ')(?![a-z0-9])', 'i');
@@ -30,22 +32,22 @@
   const RULES = [
     { id: 'QR001', name: 'Finite-field Diffie-Hellman', cat: 'key-exchange', risk: 'critical', threat: 'quantum', primitive: 'key-agree',
       re: B('diffie[-_ ]?hellman|createDiffieHellman|getDiffieHellman|DHParameterSpec|dhparams?|ffdhe\\d{4}|DHE?[-_](?:RSA|DSS)'),
-      why: "Broken by Shor's algorithm. Traffic recorded today can be decrypted later (harvest now, decrypt later).", fix: FIX.kem },
+      why: "Broken by Shor's algorithm. Traffic recorded today can be decrypted later (harvest now, decrypt later)." + IR8547, fix: FIX.kem },
     { id: 'QR002', name: 'Classical elliptic-curve key exchange', cat: 'key-exchange', risk: 'critical', threat: 'quantum', primitive: 'key-agree',
-      re: B('ECDHE?(?!\.)|createECDH|X448|curve25519|X25519(?![-_]?(?:MLKEM|Kyber))'),
-      why: 'ECDH and X25519 alone fall to a quantum computer; recorded sessions are at risk (harvest now, decrypt later).', fix: FIX.kem },
+      re: B('ECDHE?(?!\\.)|createECDH|X448|curve25519|X25519(?![-_]?(?:MLKEM|Kyber))'),
+      why: 'ECDH and X25519 alone fall to a quantum computer; recorded sessions are at risk (harvest now, decrypt later).' + IR8547, fix: FIX.kem },
     { id: 'QR003', name: 'RSA', cat: 'public-key', risk: 'high', threat: 'quantum', primitive: 'pke',
       re: B('RSA|ssh-rsa|RS(?:256|384|512)|PS(?:256|384|512)|RSA[-_]?(?:OAEP|PSS)|RSAES[-_]\\w+|RSASSA[-_]\\w+|PKCS1|(?:sha\\d*|md5)WithRSA(?:Encryption)?|rsaEncryption'),
-      why: "RSA of any size is broken by Shor's algorithm on a large quantum computer.", fix: FIX.pke },
+      why: "RSA of any size is broken by Shor's algorithm on a large quantum computer." + IR8547, fix: FIX.pke },
     { id: 'QR004', name: 'ECDSA / elliptic-curve signatures', cat: 'signature', risk: 'high', threat: 'quantum', primitive: 'signature',
       re: B('ECDSA|secp256[rk]1|secp384r1|secp521r1|prime256v1|nistp(?:256|384|521)|ecdsa-sha2-nistp\\d+|ES256K?|ES384|ES512|P-(?:256|384|521)|ec\\.generate_private_key|ecPublicKey|SHA\\d+withECDSA'),
-      why: "Elliptic-curve discrete log is broken by Shor's algorithm; signatures can be forged.", fix: FIX.sig },
+      why: "Elliptic-curve discrete log is broken by Shor's algorithm; signatures can be forged." + IR8547, fix: FIX.sig },
     { id: 'QR005', name: 'EdDSA signatures', cat: 'signature', risk: 'high', threat: 'quantum', primitive: 'signature',
       re: B('Ed25519|Ed448|ssh-ed25519|EdDSA'),
-      why: 'Modern and fast, but still elliptic-curve based, so quantum-vulnerable.', fix: FIX.sig },
+      why: 'Modern and fast, but still elliptic-curve based, so quantum-vulnerable.' + IR8547, fix: FIX.sig },
     { id: 'QR006', name: 'DSA signatures', cat: 'signature', risk: 'high', threat: 'quantum', primitive: 'signature',
       re: /(?<![a-z0-9-])(?:DSA|ssh-dss|SHA\d*withDSA)(?![a-z0-9])/i,
-      why: 'DSA is deprecated (FIPS 186-5) and quantum-vulnerable.', fix: FIX.sig },
+      why: 'FIPS 186-5 no longer allows DSA for generating signatures, and it is quantum-vulnerable.', fix: FIX.sig },
     { id: 'QR007', name: 'Undersized RSA / DH / DSA key', cat: 'key-size', risk: 'critical', threat: 'classical', primitive: 'pke',
       re: /(?:(?<![a-z0-9])(?:rsa|dh|dsa|key_?size|keysize|key_?length|keylen|modulus_?length|bits|numbits|genrsa|dhparam)(?![a-z0-9])[^\n\d]{0,24}|initialize\(\s*)(?<!\d)(?:512|768|1024)(?!\d)/i,
       why: 'Keys under 2048 bits are breakable with classical computing today.', fix: 'At least RSA-3072 short term; migrate to ' + FIX.pke },
@@ -54,13 +56,13 @@
       why: 'Practical collisions since 2004; unsafe for any security use.', fix: FIX.hash },
     { id: 'QR009', name: 'SHA-1', cat: 'hash', risk: 'high', threat: 'classical', primitive: 'hash',
       re: B('sha-?1|sha1WithRSA(?:Encryption)?|sha1WithECDSA|HmacSHA1|SHA1withDSA|ecdsa-with-SHA1'),
-      why: 'Chosen-prefix collisions are practical (SHAttered, 2017); disallowed by NIST for signatures.', fix: FIX.hash },
+      why: 'Practical collisions since 2017 (SHAttered) and chosen-prefix collisions since 2020; NIST disallows it for signatures and is retiring it by 2030.', fix: FIX.hash },
     { id: 'QR010', name: 'DES / 3DES', cat: 'cipher', risk: 'critical', threat: 'classical', primitive: 'block-cipher',
       re: /(?<![A-Za-z0-9])(?:3DES|3des|TripleDES|tripledes|DESede|[Dd][Ee][Ss]-(?:ede3?|cbc|ecb)(?:-cbc)?|DES)(?![A-Za-z0-9])/,
-      why: '56-bit DES is brute-forceable; 3DES is withdrawn by NIST (Sweet32).', fix: FIX.sym },
+      why: '56-bit DES is brute-forceable; NIST disallowed 3DES encryption after 2023 (64-bit blocks, Sweet32).', fix: FIX.sym },
     { id: 'QR011', name: 'RC4 / RC2 / Blowfish', cat: 'cipher', risk: 'critical', threat: 'classical', primitive: 'stream-cipher',
       re: B('RC4|ARCFOUR|RC2|Blowfish|bf-cbc'),
-      why: 'Broken or 64-bit-block legacy ciphers; prohibited in TLS (RFC 7465).', fix: FIX.sym },
+      why: 'RC4 is broken and banned in TLS (RFC 7465); RC2 and Blowfish are legacy 64-bit-block ciphers (Sweet32).', fix: FIX.sym },
     { id: 'QR012', name: 'ECB cipher mode', cat: 'cipher', risk: 'high', threat: 'classical', primitive: 'block-cipher',
       re: /(?<!RSA\/)(?<![a-z0-9])(?:ECB|modes\.ECB)(?![a-z0-9])/i,
       why: 'ECB leaks patterns in the plaintext; identical blocks encrypt identically.', fix: FIX.sym },
@@ -69,7 +71,7 @@
       why: 'Deprecated by RFC 8996; vulnerable to POODLE, BEAST and downgrade attacks.', fix: FIX.tls },
     { id: 'QR014', name: 'AES-128', cat: 'cipher', risk: 'low', threat: 'quantum', primitive: 'block-cipher',
       re: B('aes[-_]?128'),
-      why: "Grover's algorithm halves effective strength to about 64 bits; AES-256 keeps a wide margin.", fix: 'AES-256-GCM' },
+      why: "Not broken: NIST keeps AES-128 approved, as Grover's algorithm gives only a limited practical speed-up. CNSA 2.0 (US national security systems) requires AES-256.", fix: 'AES-256-GCM where CNSA 2.0 or decades-long secrecy applies' },
     { id: 'QR015', name: 'Private key committed to source', cat: 'secret', risk: 'critical', threat: 'exposure', primitive: 'private-key',
       re: PK_HEADER, redact: true,
       why: 'Anyone with repo access holds the key. Rotate it and treat it as compromised.', fix: 'Revoke, rotate, store in a secrets manager or HSM' },
@@ -338,7 +340,13 @@
         const c = { type: 'cryptographic-asset', 'bom-ref': ref, name: f.name, cryptoProperties: {} };
         if (f.primitive === 'protocol') c.cryptoProperties = { assetType: 'protocol', protocolProperties: { type: 'tls' } };
         else if (f.primitive === 'private-key') c.cryptoProperties = { assetType: 'related-crypto-material', relatedCryptoMaterialProperties: { type: 'private-key' } };
-        else c.cryptoProperties = { assetType: 'algorithm', algorithmProperties: { primitive: f.primitive, nistQuantumSecurityLevel: f.risk === 'safe' ? 3 : 0 } };
+        else {
+          // 0 = quantum-vulnerable; AES-128 is the definition of NIST category 1. PQC levels depend on the
+          // parameter set (ML-KEM-512 is 1, ML-KEM-768 is 3), which a merged component cannot state, so omit it.
+          const ap = { primitive: f.primitive };
+          if (f.risk !== 'safe') ap.nistQuantumSecurityLevel = f.id === 'QR014' ? 1 : 0;
+          c.cryptoProperties = { assetType: 'algorithm', algorithmProperties: ap };
+        }
         c.evidence = { occurrences: [] };
         c.properties = [{ name: 'qready:risk', value: f.risk }, { name: 'qready:threat', value: f.threat }, { name: 'qready:recommendation', value: f.fix }];
         comps[ref] = c;

@@ -105,7 +105,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--rule)}
       <h1>Q-Ready: find the cryptography you need to replace</h1>
       <p class="lede">Drop in source code, configs or certificates. Q-Ready lists every quantum-vulnerable or already-broken algorithm, scores your readiness, and builds a migration plan to NIST post-quantum standards.</p>
       <p class="private"><strong>Nothing leaves your browser.</strong> No uploads, no server, no libraries.</p>
-      <p class="ctx">Why now: on 2 December 2026 ONCD, NSA and CISA said frontier AI models have made discoveries that affect <em>some</em> cryptography in use. They judged this not an immediate, widespread threat, but called for an expedited upgrade under <a href="https://www.whitehouse.gov/briefings-statements/2026/12/joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities/">the joint statement</a> and Executive Order 14412. The statement names no algorithms, so Q-Ready flags what is known to be quantum-vulnerable or broken today.</p>
+      <p class="ctx"><strong>Why now.</strong> On 2 December 2026 ONCD, NSA and CISA said in <a href="https://www.whitehouse.gov/briefings-statements/2026/12/joint-statement-on-recent-advances-in-cryptographic-and-cybersecurity-capabilities/">a joint statement</a> that frontier AI models have made discoveries affecting <em>some</em> cryptography in use. Their assessment is that this is not an immediate, widespread threat. The deadlines were already set: Executive Order 14412 requires PQC key establishment in high-value federal systems by 2030, and NIST IR 8547 disallows RSA, ECDSA, EdDSA, ECDH and DH of any key size after 2035. The statement names no algorithms, so Q-Ready flags what is publicly known to be quantum-vulnerable or broken today.</p>
     </div>
     <div class="stamp" aria-live="polite">
       <div class="score" id="scoreRing"><div><b id="score">–</b><span>of 100</span></div></div>
@@ -202,7 +202,7 @@ footer{font-size:14px;color:var(--soft);border-top:1px solid var(--rule)}
 </main>
 
 <footer class="band"><div class="wrap">
-  <p>Q-Ready is an open-source educational tool. Pattern matching finds likely uses of an algorithm, not proof that it protects anything sensitive; review each finding. Standards: NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA).</p>
+  <p>Q-Ready is an open-source inventory tool, not a security proof. It matches patterns line by line, so it can flag mentions in comments and miss crypto chosen by library defaults, key sizes held in variables, or anything inside compiled dependencies. Review each finding. Standards: NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA). <a href="https://github.com/MadhuKoppu/qready-scanner">Source on GitHub</a>.</p>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
 
